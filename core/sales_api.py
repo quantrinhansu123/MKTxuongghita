@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, jsonify, request
 import requests
 
-from core import ai_telemetry, consultation as sales
+from core import ai_telemetry, consultation as sales, embedded_sales
 
 
 class Problem(Exception):
@@ -31,6 +31,10 @@ def connection(service):
     return url, {'X-Worker-Key' if service == 'live' else 'X-Bridge-Key': key}
 
 
+def configured(service):
+    return bool(connection(service)) or embedded_sales.available(service)
+
+
 def destination(backend, channel, key):
     # DOM conversation keys are not platform IDs. Never infer a recipient from a title.
     try:
@@ -44,13 +48,16 @@ def destination(backend, channel, key):
 
 
 def dispatch(service, path, payload=None):
-    config = connection(service)
+    config = connection(service) or embedded_sales.start(service)
     if not config:
         raise Problem('Dịch vụ chưa được kết nối. Liên hệ quản trị viên.', 503)
     url, headers = config
     try:
-        response = requests.request('GET' if payload is None else 'POST', url + path,
-                                    headers=headers, json=payload, timeout=(4, 22), allow_redirects=False)
+        with requests.Session() as session:
+            if urlsplit(url).scheme == 'http':
+                session.trust_env = False
+            response = session.request('GET' if payload is None else 'POST', url + path,
+                                       headers=headers, json=payload, timeout=(4, 22), allow_redirects=False)
         data = response.json()
         if response.status_code not in (200, 201, 202) or not isinstance(data, dict) or data.get('ok') is not True:
             raise Problem('Dịch vụ đã từ chối yêu cầu. Kiểm tra kết nối và quyền tài khoản.', 502)
@@ -143,8 +150,8 @@ def register(app, backend):
     @bp.get('/sales/status')
     def status():
         return jsonify(ok=True, admin=backend._is_admin(), storage='supabase' if backend.USE_SUPABASE else 'memory',
-                       zalo=bool(connection('zalo')), messenger=bool(connection('messenger')),
-                       live=bool(connection('live')), ai=bool(backend._get_classifier().api_key))
+                       zalo=configured('zalo'), messenger=configured('messenger'),
+                       live=configured('live'), ai=bool(backend._get_classifier().api_key))
 
     @bp.get('/ai/usage')
     def usage():
@@ -234,7 +241,7 @@ def register(app, backend):
 
     @bp.get('/zalo/bridge/status')
     def bridge():
-        if not connection('zalo'):
+        if not configured('zalo'):
             return jsonify(ok=True, configured=False, status='not_configured')
         result = dispatch('zalo', '/health')
         return jsonify(ok=True, configured=True, status=result.get('status', 'unknown'))
@@ -258,7 +265,7 @@ def register(app, backend):
         if not message or len(message) > 2000 or data.get('confirmed') is not True:
             raise Problem('Vui lòng xác nhận tin nhắn từ 1 đến 2.000 ký tự.')
         _, group, _ = conversation(backend, channel, key)
-        if not connection(channel):
+        if not configured(channel):
             raise Problem('Dịch vụ gửi tin chưa được cấu hình.', 503)
         thread = destination(backend, channel, key)
         if not thread:

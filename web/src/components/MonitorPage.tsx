@@ -228,6 +228,11 @@ const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
 const SUPPORTED_AI_PROVIDERS = ['gemini', 'openai', 'groq'];
 const GEMINI_MODEL_FALLBACKS: AiModelOption[] = [
   {
+    id: 'gemini-3.1-flash-lite',
+    display_name: 'Gemini 3.1 Flash-Lite',
+    description: 'Phản hồi nhanh, phù hợp với tác vụ bán hàng',
+  },
+  {
     id: 'gemini-3.1-pro-preview',
     display_name: 'Gemini Pro 3.1 Preview',
     description: 'Model Pro chất lượng cao',

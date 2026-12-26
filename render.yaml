@@ -3,7 +3,7 @@ services:
     name: mktxuongghita-api
     env: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && npm --prefix services/zalo-bridge ci --omit=dev --ignore-scripts --no-audit --no-fund
     startCommand: python app.py
     healthCheckPath: /api/health
     envVars:

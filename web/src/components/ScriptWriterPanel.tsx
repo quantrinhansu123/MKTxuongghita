@@ -218,6 +218,7 @@ const DEFAULT_MODELS: Record<string, string> = {
 
 const MODEL_FALLBACKS: Record<string, AiModelOption[]> = {
   gemini: [
+    { id: 'gemini-3.1-flash-lite', display_name: 'Gemini 3.1 Flash-Lite' },
     { id: 'gemini-3.1-pro-preview', display_name: 'Gemini Pro 3.1 Preview' },
     { id: 'gemini-2.5-pro', display_name: 'Gemini Pro 2.5' },
     { id: 'gemini-3.5-flash', display_name: 'Gemini 3.5 Flash' },

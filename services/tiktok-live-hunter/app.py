@@ -13,7 +13,8 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
-load_dotenv(override=False)
+if not os.environ.get('MKT_WORKER_HOST'):
+    load_dotenv(override=False)
 
 PORT = int(os.environ.get('PORT', '8093') or 8093)
 WORKER_KEY = (os.environ.get('TIKTOK_LIVE_HUNTER_KEY') or os.environ.get('WORKER_API_KEY') or '').strip()
@@ -205,4 +206,6 @@ def live_leads():
 
 if __name__ == '__main__':
     from waitress import serve
-    serve(app, host='0.0.0.0', port=PORT, threads=4)
+    from TikTokLive import TikTokLiveClient
+    from TikTokLive.events import CommentEvent, ConnectEvent, DisconnectEvent
+    serve(app, host=os.environ.get('MKT_WORKER_HOST', '0.0.0.0'), port=PORT, threads=4)

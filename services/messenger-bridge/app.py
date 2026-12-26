@@ -39,4 +39,4 @@ def send():
 
 if __name__ == '__main__':
     from waitress import serve
-    serve(app, host='0.0.0.0', port=8091, threads=4)
+    serve(app, host=os.environ.get('MKT_WORKER_HOST', '0.0.0.0'), port=int(os.environ.get('PORT', 8091)), threads=4)

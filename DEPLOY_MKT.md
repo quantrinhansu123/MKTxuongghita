@@ -3,7 +3,7 @@
 ## Bản chính
 
 - Vercel dựng thư mục `web`. Đặt `API_PROXY_BASE_URL` trỏ tới dịch vụ Flask trên Render. Trình duyệt gọi API cùng tên miền với giao diện.
-- Render chạy `pip install -r requirements.txt` rồi `python app.py`. Đặt `WEB_UI_URL` và `CORS_ORIGINS` theo địa chỉ giao diện, `SIMPLE_LOGIN_ONLY=true`, `FLOW_SUPABASE_SYNC_ENABLED=false` và `SCHEDULED_POST_WORKER_INTERVAL_SECONDS=0`.
+- Render chạy `pip install -r requirements.txt && npm --prefix services/zalo-bridge ci --omit=dev --ignore-scripts --no-audit --no-fund` rồi `python app.py`. Đặt `WEB_UI_URL` và `CORS_ORIGINS` theo địa chỉ giao diện, `SIMPLE_LOGIN_ONLY=true`, `FLOW_SUPABASE_SYNC_ENABLED=false` và `SCHEDULED_POST_WORKER_INTERVAL_SECONDS=0`.
 - Chỉ dùng dự án Supabase của MKT. Cấu hình `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` trên máy chủ. Kiểm tra nguồn khóa trong `/api/health?check_supabase=1` trước khi thay đổi quyền cơ sở dữ liệu. Khi máy chủ đã dùng khóa riêng, rà quyền truy cập ẩn danh và RLS cho từng bảng. Không chạy SQL khởi tạo của dự án khác.
 - Nếu bảng hội thoại báo thiếu quyền (42501), kiểm tra biến môi trường của Render và khóa máy chủ đúng dự án. Không cấp quyền cho người dùng ẩn danh. Quản trị viên có thể ghi chú thủ công cho hội thoại đã lưu dự phòng. Chức năng gửi tin và trích xuất AI cần xác minh được quyền trên các bảng liên quan.
 - Đặt `APP_SECRET_KEY` ổn định, ngẫu nhiên, ít nhất 24 ký tự. Tài liệu và ghi chú mới được mã hóa trước khi lưu vào `app_kv`. Nếu có `SALES_STORAGE_SECRET` thì ứng dụng dùng khóa này thay cho `APP_SECRET_KEY` để mã hóa. Chọn khóa trước lần lưu đầu, sao lưu riêng an toàn. Đổi khóa mà chưa chuyển dữ liệu sẽ làm mất khả năng đọc bản cũ.
@@ -18,7 +18,11 @@
 
 ## Dịch vụ tùy chọn
 
-Render và Vercel không tự khởi chạy các dịch vụ trong `services/`. Khi chưa cấu hình, chức năng gửi trực tiếp và lấy bình luận livestream sẽ tắt. Tiện ích Chrome vẫn hỗ trợ đồng bộ hội thoại.
+Dịch vụ Render `mktxuongghita-api.onrender.com` chạy các tiến trình nội bộ khi cần. Mỗi tiến trình chỉ lắng nghe trên `127.0.0.1` và dùng khóa ngẫu nhiên riêng. Đặt `MKT_EMBEDDED_TOOLS=false` để tắt hoặc `true` để bật ở máy khác. URL dịch vụ riêng luôn được ưu tiên. Render Free có thể ngủ sau 15 phút không có yêu cầu. Khi máy chủ khởi động lại, cần quét lại QR, mở lại kênh Live và kiểm tra các Lead đã lưu.
+
+- Không cần tạo thêm máy chủ cho Zalo và TikTok Live trên Render hiện tại. Messenger cần biến môi trường của Trang như hướng dẫn bên dưới. Chỉ các cuộc hội thoại có quyền đã xác minh và ánh xạ người nhận mới gửi được.
+- Đặt `GEMINI_API_KEY` trong Environment của Render để dùng Gemini. Khi chưa có khóa riêng cho nhân viên và đang dùng mẫu mặc định, máy chủ sử dụng `gemini-3.1-flash-lite`. Có thể chọn mô hình khác qua `GEMINI_SERVER_MODEL`. Tách riêng khóa xử lý bình luận Live, không chuyển khóa Gemini chung sang tiến trình Live.
+- Với Docker Compose hoặc khi tách các dịch vụ ra máy riêng, cấu hình các cặp biến bên dưới.
 
 | Chức năng | Địa chỉ nội bộ để cấu hình ở Flask khi dùng Compose | Khóa chung riêng cho từng dịch vụ |
 | --- | --- | --- |

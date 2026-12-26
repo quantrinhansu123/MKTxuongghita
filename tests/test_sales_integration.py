@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from cryptography.fernet import InvalidToken
 
 import app
-from core import sales_api, consultation as sales, ai_telemetry
+from core import sales_api, consultation as sales, ai_telemetry, embedded_sales
 from core.ai_classifier import AIClassifier
 
 
@@ -178,6 +178,39 @@ class Integration(unittest.TestCase):
             self.assertEqual(call.call_args.args[2]['thread_id'],'55555')
             self.assertEqual(self.client.post('/api/zalo/send',json=data).status_code,409)
             call.assert_called_once()
+
+    def test_embedded_workers_are_project_scoped(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(embedded_sales.enabled())
+            os.environ['RENDER_EXTERNAL_HOSTNAME'] = 'mktxuongghita-api.onrender.com'
+            self.assertTrue(embedded_sales.enabled())
+            self.assertFalse(embedded_sales.available('messenger'))
+            os.environ.update(MESSENGER_PAGE_ID='9999', META_GRAPH_VERSION='v0.0',
+                              MESSENGER_PAGE_TOKEN=secrets.token_urlsafe())
+            self.assertTrue(embedded_sales.available('messenger'))
+            os.environ['MESSENGER_BRIDGE_URL'] = 'https://bridge.invalid'
+            self.assertFalse(embedded_sales.available('messenger'))
+            os.environ['MKT_EMBEDDED_TOOLS'] = 'false'
+            self.assertFalse(embedded_sales.enabled())
+
+    def test_embedded_workers_isolate_secrets(self):
+        with patch.dict(os.environ, APP_SECRET_KEY=secrets.token_hex(), GEMINI_API_KEY=secrets.token_hex(),
+                        SUPABASE_SERVICE_ROLE_KEY=secrets.token_hex(), MESSENGER_PAGE_TOKEN=secrets.token_hex(),
+                        LIVE_GEMINI_API_KEY=''):
+            for name in ('zalo', 'live'):
+                config = embedded_sales._child_environment(name, 9980, secrets.token_urlsafe())
+                self.assertEqual(config['MKT_WORKER_HOST'], '127.0.0.1')
+                self.assertFalse(config.get('GEMINI_API_KEY'))
+                self.assertFalse(set(config) & {'APP_SECRET_KEY','MESSENGER_PAGE_TOKEN','SUPABASE_SERVICE_ROLE_KEY'})
+
+    def test_gemini_server_does_not_override_staff_credentials(self):
+        with patch.object(app,'_load_customer_ai_row',return_value=(None,'')), \
+             patch.object(app,'_ai_config',app._default_ai_config()), \
+             patch.dict(os.environ,GEMINI_API_KEY=secrets.token_urlsafe(),GEMINI_SERVER_MODEL=''):
+            self.assertEqual(app._get_classifier().model,'gemini-3.1-flash-lite')
+            app._ai_config['keys']['gemini'] = secrets.token_urlsafe()
+            self.assertEqual(app._get_classifier().model,app.DEFAULT_MODEL)
+            self.assertEqual(app._get_classifier().api_key,app._ai_config['keys']['gemini'])
 
     def test_worker_safety(self):
         live = worker('tiktok-live-hunter')

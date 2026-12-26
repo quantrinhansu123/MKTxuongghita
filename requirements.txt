@@ -6,3 +6,4 @@ playwright
 tzdata
 waitress
 cryptography>=44,<51
+TikTokLive==7.0.1

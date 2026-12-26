@@ -8649,6 +8649,10 @@ def _load_customer_ai_row() -> tuple[dict | None, str]:
 def _effective_ai_config() -> tuple[dict, str, str]:
     row, warning = _load_customer_ai_row()
     cfg = _merge_ai_config(_ai_config, row)
+    if (not (cfg.get('keys') or {}).get('gemini') and os.environ.get('GEMINI_API_KEY')
+            and cfg.get('provider', 'gemini') == 'gemini'
+            and cfg.get('model') in (None, '', DEFAULT_MODEL)):
+        cfg['model'] = os.environ.get('GEMINI_SERVER_MODEL') or 'gemini-3.1-flash-lite'
     if not cfg.get('customer_name'):
         cfg['customer_name'] = _current_staff_display_name()
     if row:
@@ -8739,6 +8743,8 @@ def _get_classifier() -> AIClassifier:
         model = cfg.get('model', default_model) or default_model
     else:
         model = os.environ.get('AI_MODEL') or default_model
+        if provider == 'gemini' and not (cfg.get('keys') or {}).get(provider):
+            model = os.environ.get('GEMINI_SERVER_MODEL') or 'gemini-3.1-flash-lite'
     categories = cfg.get('categories', DEFAULT_CATEGORIES)
     return AIClassifier(provider, model, api_key, categories)
 

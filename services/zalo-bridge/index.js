@@ -49,4 +49,4 @@ server.post('/send', async (req, reply) => {
     return reply.code(502).send({ ok: false });
   }
 });
-await server.listen({ host: '0.0.0.0', port: Number(process.env.PORT || 8090) });
+await server.listen({ host: process.env.MKT_WORKER_HOST || '0.0.0.0', port: Number(process.env.PORT || 8090) });
