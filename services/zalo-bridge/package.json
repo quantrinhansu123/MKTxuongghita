@@ -1,0 +1,7 @@
+{
+  "name": "mkt-zalo-bridge",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "fastify": "^5.2.0", "zca-js": "^2.0.0" }
+}

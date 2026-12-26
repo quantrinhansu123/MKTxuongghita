@@ -5,6 +5,8 @@ export type ViewKey =
   | 'report'
   | 'manage'
   | 'history'
+  | 'inbox'
+  | 'assistant'
   | 'leads'
   | 'campaigns'
   | 'scripts'
@@ -20,6 +22,8 @@ export const VIEW_ROUTES: Record<ViewKey, string> = {
   report: '/bao-cao',
   manage: '/quan-ly',
   history: '/lich-su',
+  inbox: '/inbox',
+  assistant: '/tro-ly',
   leads: '/lead',
   campaigns: '/chien-dich',
   scripts: '/kich-ban',
@@ -35,7 +39,9 @@ export const VIEW_LABELS: Record<ViewKey, string> = {
   channels: 'Quản lý nhóm',
   report: 'Báo cáo',
   manage: 'Quản lý',
-  history: 'Lịch thử thao tác',
+  history: 'Lịch sử thao tác',
+  inbox: 'Hộp thư',
+  assistant: 'Trợ lý bán hàng',
   leads: 'Lead',
   campaigns: 'Chiến dịch',
   scripts: 'Kịch bản',
@@ -48,8 +54,7 @@ export const VIEW_LABELS: Record<ViewKey, string> = {
 /** URL cũ → chuyển hướng sau khi gỡ trang */
 export const LEGACY_PATH_REDIRECTS: Record<string, string> = {
   '/cookie': '/nhan-su',
-  '/binh-luan': '/lead',
-  '/inbox': '/lead',
+  '/binh-luan': '/inbox',
 };
 
 const PATH_TO_VIEW = Object.fromEntries(

@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import threading
 import time as time_module
@@ -24,7 +25,7 @@ from werkzeug.utils import secure_filename
 from core.group_api import FacebookGroupAPI, load_token, load_cookie, refresh_token, friendly_graph_error, GRAPH_URL, FB_CLIENT_ID
 from core.token_gen import FacebookTokenGenerator
 from core.ai_classifier import AIClassifier, DEFAULT_MODEL, DEFAULT_API_KEY, DEFAULT_CATEGORIES, PROVIDERS, extract_phones, normalize_phone
-from core import supabase_store as sb
+from core import sales_api, supabase_store as sb
 from core.group_membership_store import load_membership, save_membership
 from core.facebook_group_search import FacebookGroupSearchError, search_facebook_groups
 
@@ -1206,6 +1207,9 @@ def _messenger_row_conversation_key(row: dict) -> str:
 
 def _messenger_staff_matches(row: dict, staff_or_key) -> bool:
     if isinstance(staff_or_key, dict):
+        owner = str(row.get('captured_by_staff_id') or row.get('owner_key') or '')
+        if owner and staff_or_key.get('id'):
+            return owner == str(staff_or_key['id'])
         wanted = {
             _messenger_staff_scope_key(staff_or_key),
             _messenger_text(staff_or_key.get('id'), 180),
@@ -2645,7 +2649,7 @@ def _generate_zalo_ai_suggestion(
                 messages,
                 trigger,
                 templates,
-                _business_profile,
+                sales_api.with_context(_business_profile, 'zalo', conversation_key, trigger.get('text') or ''),
             )
             error = classifier.last_error if not result else ''
             if not result and not error:
@@ -4293,7 +4297,7 @@ def _filter_leads_for_current_staff(leads: dict) -> dict:
                 str(item.get('created_by_staff_id') or '').strip(),
             }
             assigned_sale = str(item.get('assigned_sale') or '').strip().lower()
-            if staff_id in owner_ids or assigned_sale in {staff_name, staff_username}:
+            if staff_id in owner_ids or (assigned_sale and assigned_sale in {staff_name, staff_username}):
                 owned.append(item)
         if owned:
             filtered[post_id] = owned
@@ -8731,9 +8735,9 @@ def get_api(group_id: str) -> FacebookGroupAPI:
 def _require_auth_for_api():
     if request.method == 'OPTIONS':
         return None
-    if request.path.rstrip('/') in ('/api/groups/resolve', '/api/extension/download', '/api/keywords'):
+    if request.path.rstrip('/') in ('/api/groups/resolve', '/api/extension/download'):
         return None
-    public_endpoints = {'auth_status', 'auth_login', 'auth_logout', 'auth_setup', 'api_resolve_group', 'api_health', 'api_extension_download', 'monitor_keywords_get', 'monitor_keywords_save'}
+    public_endpoints = {'auth_status', 'auth_login', 'auth_logout', 'auth_setup', 'api_resolve_group', 'api_health', 'api_extension_download'}
     if request.path.startswith('/api/') and request.endpoint not in public_endpoints:
         if _setup_required():
             return jsonify({'ok': False, 'error': 'Cần setup tài khoản đầu tiên', 'setup_required': True}), 401
@@ -8917,6 +8921,8 @@ def api_health():
         'supabase_enabled': USE_SUPABASE,
         'supabase_key_source': _supabase_key_source(),
         'features': {
+            'sales_inbox': True,
+            'sales_knowledge': True,
             'staff_cookie_optional': True,
             'groups_resolve_public': True,
             'staff_list_refresh_v2': True,
@@ -8993,11 +8999,9 @@ def api_extension_download():
     src_dir = os.path.join(BASE_DIR, 'browser-extension')
     memory_file = io.BytesIO()
     with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
-        for root, dirs, files in os.walk(src_dir):
-            for f in files:
-                full_path = os.path.join(root, f)
-                arcname = os.path.relpath(full_path, src_dir)
-                zf.write(full_path, arcname)
+        for filename in sorted(os.listdir(src_dir)):
+            if filename == 'manifest.json' or filename.endswith(('.js', '.html', '.css')):
+                zf.write(os.path.join(src_dir, filename), filename)
     memory_file.seek(0)
     return send_file(
         memory_file,
@@ -16499,7 +16503,7 @@ def leads_scan_groups():
         return jsonify({'ok': False, 'error': 'Chưa cấu hình nhóm cần quét hoặc sale chưa được giao quyền nhóm'}), 400
 
     # Bring cloud assignments and proof history into memory before refreshing leads.
-    remote, _ = _load_leads_from_supabase(limit=5000)
+    remote, _ = _load_leads_from_supabase(limit=5000) if USE_SUPABASE else ({}, '')
     if remote:
         _merge_leads_into_memory([item for bucket in remote.values() for item in bucket])
 
@@ -16571,7 +16575,7 @@ def leads_scan_groups():
 
 
 def _lead_for_workflow(lead_key: str, post_id: str = '') -> dict | None:
-    remote, _ = _load_leads_from_supabase(limit=5000)
+    remote, _ = _load_leads_from_supabase(limit=5000) if USE_SUPABASE else ({}, '')
     if remote:
         for bucket in remote.values():
             for lead in bucket:
@@ -16804,6 +16808,44 @@ def ai_extract_leads():
     return jsonify(payload)
 
 
+def _can_delete_lead(post_id, key):
+    if _is_admin():
+        return True
+    lead = _lead_for_workflow(key, post_id)
+    if not lead:
+        return False
+    owner = (lead.get('assigned_sale_staff_id') or lead.get('processed_by_staff_id')
+             or lead.get('created_by_staff_id'))
+    return bool(owner) and str(owner) == str(_current_staff_id())
+
+
+def _import_live_comments(comments):
+    """Import an explicit selection without overwriting prior assignments or follow-ups."""
+    with _lead_workflow_lock:
+        fresh = {}
+        for item in comments:
+            channel = str(item['channel'])
+            pid = 'tiktok_live_' + channel
+            lead_id = 'live_' + hashlib.sha256(f"{channel}:{item['id']}".encode()).hexdigest()[:32]
+            if lead_id in _deleted_lead_keys or any(r.get('lead_key') == lead_id for r in _leads.get(pid, [])):
+                continue
+            fresh[lead_id] = _normalise_lead({
+                'post_id': pid, 'lead_key': lead_id, 'source': 'comment', 'platform': 'tiktok',
+                'post_url': f'https://www.tiktok.com/@{channel}/live',
+                'comment_id': item['id'], 'comment_text': item['comment'],
+                'name': item.get('author'), 'phone': item.get('phone'), 'need': item.get('need'),
+                'urgency': item.get('urgency'), 'created_at': item.get('captured_at'),
+                'processed_by_staff_id': _current_staff_id(),
+            })
+        if USE_SUPABASE and fresh:
+            response = sb._request('POST', f'{SUPABASE_LEAD_TABLE}?on_conflict=lead_key&select=lead_key',
+                                   json=[_lead_to_supabase_row(r) for r in fresh.values()],
+                                   prefer='resolution=ignore-duplicates,return=representation')
+            added = {r['lead_key'] for r in response.json()}
+            fresh = {k: r for k, r in fresh.items() if k in added}
+        return _merge_leads_into_memory(list(fresh.values()))
+
+
 @app.route('/api/leads/bulk-delete', methods=['POST'])
 def leads_bulk_delete():
     body = request.get_json(silent=True) or {}
@@ -16823,6 +16865,9 @@ def leads_bulk_delete():
             failed += 1
             continue
         if not _lead_exists_anywhere(post_id, lead_key):
+            failed += 1
+            continue
+        if not _can_delete_lead(post_id, lead_key):
             failed += 1
             continue
         result = _delete_single_lead(post_id, lead_key)
@@ -16886,7 +16931,7 @@ def facebook_contact_save():
     if phone_source == 'facebook_post' and not bool(body.get('confirmed')):
         return jsonify({'ok': False, 'error': 'SĐT trong bài viết phải được nhân viên xác nhận trước khi gán cho profile'}), 400
 
-    remote, _ = _load_leads_from_supabase(limit=5000)
+    remote, _ = _load_leads_from_supabase(limit=5000) if USE_SUPABASE else ({}, '')
     if remote:
         _merge_leads_into_memory([item for bucket in remote.values() for item in bucket])
     existing = None
@@ -16937,6 +16982,8 @@ def leads_delete(lead_key):
         return jsonify({'ok': False, 'error': 'Thiếu lead_key'}), 400
     if not _lead_exists_anywhere(post_id, key):
         return jsonify({'ok': False, 'error': 'Không tìm thấy lead'}), 404
+    if not _can_delete_lead(post_id, key):
+        return jsonify(ok=False, error='Chỉ chủ sở hữu hoặc quản trị viên được xoá lead.'), 403
     result = _delete_single_lead(post_id, key)
     return jsonify({'ok': True, **result})
 
@@ -17479,6 +17526,7 @@ def _metrics_refresh_worker():
         time_module.sleep(interval)
 
 
+sales_api.register(app, sys.modules[__name__])
 _load_state()
 threading.Thread(target=_poll_telegram, daemon=True).start()
 if SCHEDULED_POST_WORKER_INTERVAL_SECONDS > 0:

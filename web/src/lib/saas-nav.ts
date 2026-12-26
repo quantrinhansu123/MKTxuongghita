@@ -5,6 +5,8 @@ export const SAAS_NAV_LABELS: Record<ViewKey, string> = {
   home: 'Tổng quan',
   report: 'Báo cáo hiệu suất',
   channels: 'Quản lý kênh',
+  inbox: 'Hộp thư đa kênh',
+  assistant: 'Trợ lý bán hàng',
   leads: 'Quản lý Lead',
   campaigns: 'Chiến dịch',
   manage: 'Giám sát & Quản lý',
@@ -19,7 +21,7 @@ export const SAAS_NAV_LABELS: Record<ViewKey, string> = {
 
 export const SAAS_NAV_GROUPS: Array<{ label: string; keys: ViewKey[] }> = [
   { label: 'Tổng quan', keys: ['home', 'report'] },
-  { label: 'Bán hàng & CSKH', keys: ['channels', 'leads', 'campaigns', 'telesales', 'manage'] },
-  { label: 'Nội dung & AI', keys: ['marketing', 'scripts', 'plan', 'approved'] },
+  { label: 'Bán hàng & CSKH', keys: ['inbox', 'channels', 'leads', 'campaigns', 'telesales', 'manage'] },
+  { label: 'Nội dung & AI', keys: ['assistant', 'marketing', 'scripts', 'plan', 'approved'] },
   { label: 'Hệ thống', keys: ['staff', 'history'] },
 ];

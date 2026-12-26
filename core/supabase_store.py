@@ -46,6 +46,8 @@ if _configured_url == TARGET_SUPABASE_URL and os.environ.get('SUPABASE_SERVICE_R
 else:
     SUPABASE_KEY = TARGET_SUPABASE_PUBLISHABLE_KEY
     SUPABASE_KEY_SOURCE = 'publishable'
+if os.environ.get('MKT_OFFLINE') == '1':
+    SUPABASE_URL = SUPABASE_KEY = ''
 STAFF_USERS_TABLE = os.environ.get('SUPABASE_STAFF_TABLE', 'staff_users')
 MANAGED_CHANNEL_TABLE = os.environ.get('SUPABASE_CHANNEL_TABLE', 'managed_channels')
 CONTENT_SCRIPT_TABLE = os.environ.get('SUPABASE_SCRIPT_TABLE', 'content_scripts')
@@ -57,7 +59,7 @@ _TIMEOUT = 30
 
 
 def is_enabled() -> bool:
-    return bool(SUPABASE_URL and SUPABASE_KEY)
+    return os.environ.get('MKT_OFFLINE') != '1' and bool(SUPABASE_URL and SUPABASE_KEY)
 
 
 def _headers(prefer: str = 'return=representation') -> dict:

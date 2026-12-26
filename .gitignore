@@ -24,3 +24,9 @@ data/managed_channels.json
 .tmp_*.json
 _debug_*.html
 /data/facebook_group_membership.sqlite3*
+/data/
+.env.*
+!.env.example
+!web/.env.local.example
+.pytest_cache/
+node_modules/

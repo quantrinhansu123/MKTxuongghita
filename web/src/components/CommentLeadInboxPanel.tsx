@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useRef, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CommentAuthorHeading, CommentAuthorLink } from '@/components/CommentAuthorLink';
+import { ConversationTools, ZaloConnection } from './ConversationTools';
 import { api } from '@/lib/api';
 import { buildTikTokCommentUrl } from '@/lib/utils';
 import { extractPhones, phonesForComment } from '@/lib/phone-utils';
@@ -794,7 +795,9 @@ export function CommentLeadInboxPanel() {
     await loadComments();
   }, [loadComments, loadWorkflow]);
 
+  const messengerRequest = useRef(0);
   const loadMessenger = useCallback(async (conversationKey = selectedMessengerId, staffFilter = messengerStaffFilter) => {
+    const seq = ++messengerRequest.current;
     setMessengerBusy(true);
     setStatus('Đang tải lịch sử Messenger...');
     try {
@@ -803,6 +806,7 @@ export function CommentLeadInboxPanel() {
       if (staffFilter) params.set('staff_id', staffFilter);
       const r = await api(`/api/messenger/conversations?${params.toString()}`);
       const data = await r.json().catch(() => ({ ok: false, error: `Server lỗi ${r.status}` }));
+      if (seq !== messengerRequest.current) return;
       if (!r.ok || !data.ok) {
         setStatus(`❌ ${data.error || 'Không tải được Messenger'}`);
         return;
@@ -821,13 +825,16 @@ export function CommentLeadInboxPanel() {
       });
       setStatus(data.warning ? `⚠️ ${data.warning}` : conversations.length ? `✅ Đã tải ${conversations.length} hội thoại Messenger` : 'Chưa có lịch sử Messenger. Mở một hội thoại rồi bấm đồng bộ.');
     } catch {
+      if (seq !== messengerRequest.current) return;
       setStatus('❌ Lỗi kết nối khi tải Messenger');
     } finally {
-      setMessengerBusy(false);
+      if (seq === messengerRequest.current) setMessengerBusy(false);
     }
   }, [messengerStaffFilter, selectedMessengerId]);
 
+  const zaloRequest = useRef(0);
   const loadZalo = useCallback(async (conversationKey = selectedZaloId, staffFilter = zaloStaffFilter, silent = false) => {
+    const seq = ++zaloRequest.current;
     if (!silent) {
       setZaloBusy(true);
       setStatus('Đang tải lịch sử Zalo...');
@@ -838,6 +845,7 @@ export function CommentLeadInboxPanel() {
       if (staffFilter) params.set('staff_id', staffFilter);
       const r = await api(`/api/zalo/conversations?${params.toString()}`);
       const data = await r.json().catch(() => ({ ok: false, error: `Server lỗi ${r.status}` }));
+      if (seq !== zaloRequest.current) return -1;
       if (!r.ok || !data.ok) {
         setStatus(`❌ ${data.error || 'Không tải được Zalo'}`);
         return -1;
@@ -864,10 +872,11 @@ export function CommentLeadInboxPanel() {
       }
       return conversations.length;
     } catch {
+      if (seq !== zaloRequest.current) return -1;
       if (!silent) setStatus('❌ Lỗi kết nối khi tải Zalo');
       return -1;
     } finally {
-      if (!silent) setZaloBusy(false);
+      if (seq === zaloRequest.current) setZaloBusy(false);
     }
   }, [selectedZaloId, zaloStaffFilter]);
 
@@ -894,8 +903,8 @@ export function CommentLeadInboxPanel() {
   }, [sourceFilter, tab, loadComments]);
 
   useEffect(() => {
-    if (tab === 'stats' && !comments.length && !busy) void reloadInbox();
-  }, [tab, comments.length, busy, reloadInbox]);
+    if (tab === 'stats') void reloadInbox();
+  }, [tab, reloadInbox]);
 
   useEffect(() => {
     if (tab === 'messenger') void loadMessenger();
@@ -946,14 +955,14 @@ export function CommentLeadInboxPanel() {
         ...current.filter((item) => item.suggestion_key !== suggestion.suggestion_key),
       ]);
       if (suggestion.conversation_key) {
-        setSelectedZaloId(suggestion.conversation_key);
-        void loadZalo(suggestion.conversation_key, zaloStaffFilter, true);
+        // An incoming suggestion must never change the recipient of the active draft.
+        if (suggestion.conversation_key === selectedZaloId) void loadZalo(selectedZaloId, zaloStaffFilter, true);
         setStatus(`🔔 AI vừa tạo gợi ý cho ${suggestion.customer_name || 'hội thoại Zalo mới'}.`);
       }
     };
     window.addEventListener('message', handleZaloSuggestion);
     return () => window.removeEventListener('message', handleZaloSuggestion);
-  }, [zaloStaffFilter, loadZalo]);
+  }, [selectedZaloId, zaloStaffFilter, loadZalo]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2176,18 +2185,18 @@ export function CommentLeadInboxPanel() {
   const selectedMeta = selected ? sourceLabel(selected) : null;
   const selectedSrc = selected ? sourceKey(selected) : null;
   const selectedMessenger = messengerConversations.find((item) => messengerConversationKey(item) === selectedMessengerId) || null;
-  const visibleMessengerMessages = messengerMessages.filter((message) => !isMessengerSystemText(message.text, selectedMessenger));
+  const visibleMessengerMessages = messengerMessages.filter((message) => messengerConversationKey(message) === selectedMessengerId && !isMessengerSystemText(message.text, selectedMessenger));
   const selectedZalo = zaloConversations.find((item) => messengerConversationKey(item) === selectedZaloId) || null;
-  const visibleZaloMessages = zaloMessages.filter((message) => !isMessengerSystemText(message.text, selectedZalo));
+  const visibleZaloMessages = zaloMessages.filter((message) => messengerConversationKey(message) === selectedZaloId && !isMessengerSystemText(message.text, selectedZalo));
   const selectedZaloSuggestion = zaloAiSuggestions.find((item) => item.conversation_key === selectedZaloId) || null;
 
   return (
     <section className="omni-inbox module-panel">
       <header className="omni-topbar">
         <div className="omni-topbar-left">
-          <span className="omni-brand">OmniInbox</span>
+          <span className="omni-brand">Hộp thư</span>
           <nav className="omni-nav">
-            <button type="button" className={tab === 'inbox' ? 'active' : ''} onClick={() => setTab('inbox')}>Inbox</button>
+            <button type="button" className={tab === 'inbox' ? 'active' : ''} onClick={() => setTab('inbox')}>Bình luận</button>
             <button type="button" className={tab === 'customers' ? 'active' : ''} onClick={() => setTab('customers')}>Khách hàng</button>
             <button type="button" className={tab === 'stats' ? 'active' : ''} onClick={() => setTab('stats')}>Thống kê</button>
             <button type="button" className={tab === 'templates' ? 'active' : ''} onClick={() => setTab('templates')}>Mẫu câu</button>
@@ -2206,7 +2215,8 @@ export function CommentLeadInboxPanel() {
                     const nextStaff = e.target.value;
                     setMessengerStaffFilter(nextStaff);
                     setSelectedMessengerId('');
-                    void loadMessenger('', nextStaff);
+                    setMessengerMessages([]);
+                    setMessengerConversations([]);
                   }}
                   aria-label="Lọc hội thoại Messenger theo nhân viên"
                 >
@@ -2238,7 +2248,8 @@ export function CommentLeadInboxPanel() {
                     const nextStaff = e.target.value;
                     setZaloStaffFilter(nextStaff);
                     setSelectedZaloId('');
-                    void loadZalo('', nextStaff);
+                    setZaloMessages([]);
+                    setZaloConversations([]);
                   }}
                   aria-label="Lọc hội thoại Zalo theo nhân viên"
                 >
@@ -2762,8 +2773,8 @@ export function CommentLeadInboxPanel() {
                     type="button"
                     className={`omni-messenger-card ${selectedMessengerId === cid ? 'active' : ''}`}
                     onClick={() => {
-                      setSelectedMessengerId(cid);
-                      void loadMessenger(cid);
+                      if (cid === selectedMessengerId) void loadMessenger(cid);
+                      else setSelectedMessengerId(cid);
                     }}
                   >
                     <div className="omni-avatar sm">{authorInitials(item.customer_name || item.title)}</div>
@@ -2819,6 +2830,9 @@ export function CommentLeadInboxPanel() {
                   </div>
                 )}
               </div>
+              {selectedMessenger && selectedMessengerId && <ConversationTools key={selectedMessengerId}
+                channel="messenger" thread={selectedMessengerId}
+                name={safeConversationTitle(selectedMessenger.customer_name || selectedMessenger.title, selectedMessengerId)} />}
             </section>
           </div>
         </div>
@@ -2848,6 +2862,7 @@ export function CommentLeadInboxPanel() {
                         : 'Listener đang tắt'}
             </span>
           </div>
+          {zaloCanManage && <ZaloConnection />}
           {zaloCanManage ? (
             <div className="omni-zalo-target-panel">
               <div className="omni-zalo-target-head">
@@ -2924,8 +2939,8 @@ export function CommentLeadInboxPanel() {
                     type="button"
                     className={`omni-messenger-card ${selectedZaloId === cid ? 'active' : ''}`}
                     onClick={() => {
-                      setSelectedZaloId(cid);
-                      void loadZalo(cid);
+                      if (cid === selectedZaloId) void loadZalo(cid);
+                      else setSelectedZaloId(cid);
                     }}
                   >
                     <div className="omni-avatar sm">{authorInitials(item.customer_name || item.title)}</div>
@@ -3056,6 +3071,9 @@ export function CommentLeadInboxPanel() {
                   </div>
                 )}
               </div>
+              {selectedZalo && selectedZaloId && <ConversationTools key={selectedZaloId}
+                channel="zalo" thread={selectedZaloId}
+                name={safeConversationTitle(selectedZalo.customer_name || selectedZalo.title, selectedZaloId)} />}
             </section>
           </div>
         </div>

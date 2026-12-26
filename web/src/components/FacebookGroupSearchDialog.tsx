@@ -261,7 +261,7 @@ export function FacebookGroupSearchDialog({ channels, onClose, onSave }: Props) 
           </div>
           <p>Chỉ dùng số liệu Facebook hiển thị; số rút gọn (K, M, nghìn…) là xấp xỉ. Không suy đoán bài/ngày từ số thành viên hoặc bài/tuần. Khi bật bộ lọc, nhóm thiếu số liệu bị loại trừ trừ khi bạn chọn giữ lại. Thay điều kiện rồi bấm Tìm group để quét bổ sung.</p>
         </details>
-        {error ? <div className="group-search-error" role="alert">{error}{searchMode === 'browser' ? <> <a href="/browser-extension.zip" download>Tải Extension mới</a> rồi giải nén, chọn Load unpacked hoặc Reload trong chrome://extensions.</> : ' Nếu Facebook chặn truy cập trực tiếp, đổi Cách tìm sang Chrome / Extension.'}</div> : null}
+        {error ? <div className="group-search-error" role="alert">{error}{searchMode === 'browser' ? <> <a href="/api/extension/download" download>Tải Extension mới</a> rồi giải nén, chọn Load unpacked hoặc Reload trong chrome://extensions.</> : ' Nếu Facebook chặn truy cập trực tiếp, đổi Cách tìm sang Chrome / Extension.'}</div> : null}
         {warning ? <div className="group-search-notice" role="status">{warning}</div> : null}
         {searchStats ? <p className="group-search-scan-summary">Đã đọc {searchStats.scanned} nhóm · bỏ {searchStats.existing} nhóm đã lưu · loại {searchStats.filtered} nhóm không đạt/thiếu số liệu{searchStats.scrollAttempts != null ? ` · cuộn thành công ${searchStats.scrollMoves || 0}/${searchStats.scrollAttempts} lượt` : ''}</p> : null}
         {searching ? <div className="group-search-empty" role="status"><Loader2 size={24} className="ref-spin" aria-hidden="true" /> Đang tìm group trên Facebook…</div> : null}

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import path from 'path';
 
-const DEFAULT_API_PROXY_BASE_URL = 'https://sale-fsolution-nqif.onrender.com';
+const DEFAULT_API_PROXY_BASE_URL = 'https://mktxuongghita-api.onrender.com';
 const webRoot = path.join(__dirname);
 
 function normalizeUrl(value?: string): string {
@@ -31,6 +31,7 @@ function resolveApiProxyBase(): string {
     [
       process.env.VERCEL_PROJECT_PRODUCTION_URL,
       process.env.VERCEL_URL,
+      'mktxuongghita.vercel.app',
       'sale-fsolution.vercel.app',
       'fb-moni.vercel.app',
       'seeding-beta.vercel.app',
@@ -72,13 +73,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: '/inbox',
-        destination: '/lead',
+        source: '/browser-extension.zip',
+        destination: '/api/extension/download',
         permanent: false,
       },
       {
         source: '/binh-luan',
-        destination: '/lead',
+        destination: '/inbox',
         permanent: false,
       },
     ];

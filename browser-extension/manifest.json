@@ -1,10 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "Seeding Fsolution Bridge",
-  "version": "0.1.98",
-  "description": "Ket noi Seeding Fsolution voi phien dang nhap Chrome that cho Facebook/TikTok/Zalo.",
-  "permissions": ["tabs", "activeTab", "scripting", "cookies", "storage", "clipboardRead", "clipboardWrite"],
+  "name": "MKT Xưởng Guitar Bridge",
+  "version": "0.1.99",
+  "description": "Kết nối MKT Xưởng Guitar với Facebook, Messenger, TikTok và Zalo Web trên Chrome.",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "scripting",
+    "cookies",
+    "storage",
+    "clipboardRead",
+    "clipboardWrite"
+  ],
   "host_permissions": [
+    "https://mktxuongghita.vercel.app/*",
     "https://www.tiktok.com/*",
     "https://www.facebook.com/*",
     "https://*.facebook.com/*",
@@ -12,12 +21,6 @@
     "https://*.messenger.com/*",
     "https://chat.zalo.me/*",
     "https://*.zalo.me/*",
-    "https://sale-fsolution.vercel.app/*",
-    "https://seeding-beta.vercel.app/*",
-    "https://fb-moni.vercel.app/*",
-    "https://sale-fsolution-nqif.onrender.com/*",
-    "https://sale-fsolution.onrender.com/*",
-    "https://*.supabase.co/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
@@ -26,45 +29,77 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.facebook.com/*", "https://*.facebook.com/*"],
-      "js": ["facebook-network-capture.js"],
+      "matches": [
+        "https://www.facebook.com/*",
+        "https://*.facebook.com/*"
+      ],
+      "js": [
+        "facebook-network-capture.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.messenger.com/*", "https://*.messenger.com/*", "https://www.facebook.com/messages*", "https://*.facebook.com/messages*"],
-      "js": ["messenger-content.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://chat.zalo.me/*", "https://*.zalo.me/*"],
-      "js": ["zalo-content.js"],
+      "matches": [
+        "https://www.messenger.com/*",
+        "https://*.messenger.com/*",
+        "https://www.facebook.com/messages*",
+        "https://*.facebook.com/messages*"
+      ],
+      "js": [
+        "messenger-content.js"
+      ],
       "run_at": "document_idle"
     },
     {
       "matches": [
-        "https://sale-fsolution.vercel.app/*",
-        "https://seeding-beta.vercel.app/*",
-        "https://fb-moni.vercel.app/*",
-        "http://localhost/*",
-        "http://127.0.0.1/*"
+        "https://chat.zalo.me/*",
+        "https://*.zalo.me/*"
       ],
-      "js": ["web-bridge.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["https://www.tiktok.com/*"],
-      "js": ["tiktok-content.js"],
+      "js": [
+        "zalo-content.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.facebook.com/*", "https://*.facebook.com/*"],
-      "js": ["facebook-caption-match.js", "facebook-post-reference.js", "facebook-engagement-utils.js", "facebook-post-data.js", "facebook-phone-utils.js", "facebook-profile-detector.js", "facebook-content.js"],
+      "matches": [
+        "https://mktxuongghita.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "web-bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.tiktok.com/*"
+      ],
+      "js": [
+        "tiktok-content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.facebook.com/*",
+        "https://*.facebook.com/*"
+      ],
+      "js": [
+        "facebook-caption-match.js",
+        "facebook-post-reference.js",
+        "facebook-engagement-utils.js",
+        "facebook-post-data.js",
+        "facebook-phone-utils.js",
+        "facebook-profile-detector.js",
+        "facebook-content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "Seeding Fsolution Bridge",
+    "default_title": "MKT Xưởng Guitar Bridge",
     "default_popup": "popup.html"
   }
 }

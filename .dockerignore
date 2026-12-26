@@ -1,0 +1,16 @@
+**
+!requirements.txt
+!app.py
+!core/
+!core/*.py
+!views/
+!views/*.html
+!browser-extension/
+!browser-extension/*.js
+!browser-extension/*.css
+!browser-extension/*.html
+!browser-extension/manifest.json
+**/.env*
+**/__pycache__/
+**/node_modules/
+**/data/

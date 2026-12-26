@@ -573,7 +573,7 @@ export function StaffCookiePanel({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto', flexWrap: 'wrap' }}>
           <a
-            href="/browser-extension.zip"
+            href="/api/extension/download"
             download="seeding-fsolution-bridge.zip"
             className="saas-header-btn-extension"
             title="Tải tiện ích Extension cho Chrome (.zip) để kết nối Facebook/TikTok"

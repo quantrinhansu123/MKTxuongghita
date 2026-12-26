@@ -5,11 +5,7 @@ const STREAL_ZALO_LISTENER_KEY = 'strealZaloListenerV1';
 function isAllowedApiOrigin(value) {
   try {
     const url = new URL(String(value || ''));
-    return (url.protocol === 'https:' && (
-      url.hostname.endsWith('.vercel.app')
-      || url.hostname === 'sale-fsolution-nqif.onrender.com'
-      || url.hostname === 'sale-fsolution.onrender.com'
-    ))
+    return url.origin === 'https://mktxuongghita.vercel.app'
       || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname));
   } catch {
     return false;

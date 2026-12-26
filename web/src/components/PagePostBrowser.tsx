@@ -811,7 +811,7 @@ export function PagePostBrowser({ channels, extensionVersion, onComments, readPu
       {mode !== 'managed' && (
         <p style={{ marginTop: 8, fontSize: 12, opacity: 0.8 }}>
           Tiện ích Chrome: {extensionVersion ? `v${extensionVersion}` : 'chưa kết nối'} ·{' '}
-          <a href="/browser-extension.zip" download>Tải bản 0.1.98</a>
+          <a href="/api/extension/download" download>Tải bản 0.1.99</a>
         </p>
       )}
       {progress && <p role="status" style={{ marginTop: 10, fontWeight: 500 }}>{progress}</p>}

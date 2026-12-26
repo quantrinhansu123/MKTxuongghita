@@ -1,0 +1,52 @@
+services:
+  backend:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file: .env
+    environment:
+      PORT: 5000
+      FLASK_ENV: production
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY}
+      WEB_UI_URL: ${WEB_UI_URL:?Set WEB_UI_URL}
+      CORS_ORIGINS: ${WEB_UI_URL}
+      FLOW_SUPABASE_SYNC_ENABLED: "false"
+      SCHEDULED_POST_WORKER_INTERVAL_SECONDS: "0"
+      METRICS_REFRESH_INTERVAL_SECONDS: "0"
+    volumes:
+      - backend-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health',timeout=6)"]
+      interval: 30s
+      start_period: 90s
+      timeout: 8s
+      retries: 3
+
+  zalo-bridge:
+    build: ./services/zalo-bridge
+    profiles: [zalo]
+    restart: unless-stopped
+    environment:
+      ZALO_BRIDGE_API_KEY: ${ZALO_BRIDGE_API_KEY:-}
+
+  messenger-bridge:
+    build: ./services/messenger-bridge
+    profiles: [messenger]
+    restart: unless-stopped
+    environment:
+      MESSENGER_BRIDGE_API_KEY: ${MESSENGER_BRIDGE_API_KEY:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-}
+      MESSENGER_PAGE_ID: ${MESSENGER_PAGE_ID:-}
+      MESSENGER_PAGE_TOKEN: ${MESSENGER_PAGE_TOKEN:-}
+
+  tiktok-live-hunter:
+    build: ./services/tiktok-live-hunter
+    profiles: [live]
+    restart: unless-stopped
+    environment:
+      TIKTOK_LIVE_HUNTER_KEY: ${TIKTOK_LIVE_HUNTER_KEY:-}
+      GEMINI_API_KEY: ${LIVE_GEMINI_API_KEY:-}
+      GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-}
+volumes:
+  backend-data:

@@ -12,7 +12,6 @@ import {
   ScrollText,
   Sparkles,
   Target,
-  TrendingUp,
   Waypoints,
 } from 'lucide-react';
 import { CONSOLE_MODULE_ICONS } from '@/lib/console-nav-icons';
@@ -21,6 +20,8 @@ import type { ViewKey } from '@/lib/app-routes';
 import type { Lead, ManagedChannel } from '@/lib/types';
 
 const MODULE_DESCS: Partial<Record<ViewKey, string>> = {
+  inbox: 'Xem bình luận, Messenger và Zalo theo từng hội thoại.',
+  assistant: 'Tra cứu tài liệu, theo dõi AI và tiếp nhận khách từ TikTok Live.',
   channels: 'Quản lý Fanpage, Group Facebook và tài khoản TikTok bán hàng.',
   leads: 'Thu thập, gắn thẻ phân loại và chăm sóc khách hàng tự động.',
   campaigns: 'Lập mục tiêu, lịch triển khai, phân công người tham gia và theo dõi kết quả chiến dịch.',
@@ -68,39 +69,35 @@ export function ConsoleHome({
   const kpis = [
     {
       label: 'Khách hàng tiềm năng',
-      value: totalLeads > 0 ? totalLeads.toLocaleString('vi-VN') : '1.248',
+      value: totalLeads.toLocaleString('vi-VN'),
       icon: Target,
       tone: 'emerald',
-      trend: '+14,2%',
-      caption: 'so với tuần trước',
+      caption: 'trong danh sách',
       action: () => onOpen('leads'),
     },
     {
-      label: 'Kênh & Nhóm kết nối',
-      value: totalChannels > 0 ? String(totalChannels) : '18',
+      label: 'Kênh & nhóm theo dõi',
+      value: totalChannels.toLocaleString('vi-VN'),
       icon: Waypoints,
       tone: 'blue',
-      trend: '100% Hoạt động',
       caption: 'Facebook, TikTok, Pages',
       action: () => onOpen('channels'),
     },
     {
-      label: 'Lượt tương tác & Bình luận',
-      value: totalComments > 0 ? totalComments.toLocaleString('vi-VN') : '342',
+      label: 'Lịch sử bình luận',
+      value: totalComments.toLocaleString('vi-VN'),
       icon: MessageSquare,
       tone: 'violet',
-      trend: '+8,6%',
-      caption: 'bình luận khách hàng',
-      action: () => onOpen('leads'),
+      caption: 'đã ghi nhận',
+      action: () => onOpen('history'),
     },
     {
-      label: 'Bài viết & Kịch bản AI',
-      value: totalContent > 0 ? String(totalContent) : '56',
+      label: 'Bài viết & nguồn tin',
+      value: totalContent.toLocaleString('vi-VN'),
       icon: ScrollText,
       tone: 'amber',
-      trend: 'Sẵn sàng đăng',
-      caption: 'trong luồng phân phối',
-      action: () => onOpen('scripts'),
+      caption: 'trong kế hoạch',
+      action: () => onOpen('marketing'),
     },
   ];
 
@@ -148,7 +145,7 @@ export function ConsoleHome({
               Thêm kênh mới
             </button>
             <a
-              href="/browser-extension.zip"
+              href="/api/extension/download"
               download="seeding-fsolution-bridge.zip"
               className="saas-btn saas-btn-ghost"
               title="Tải tiện ích Extension cho Chrome (.zip)"
@@ -163,15 +160,15 @@ export function ConsoleHome({
           <div className="saas-hero-stat-badge">
             <Activity size={18} className="text-blue" />
             <div>
-              <b>Đồng bộ dữ liệu</b>
-              <span>Thời gian thực</span>
+              <b>Hộp thư đa kênh</b>
+              <span>Zalo · Messenger</span>
             </div>
           </div>
           <div className="saas-hero-stat-badge delay">
             <CheckCircle2 size={18} className="text-emerald" />
             <div>
-              <b>Chăm sóc tự động</b>
-              <span>Đang kích hoạt</span>
+              <b>Trợ lý bán hàng</b>
+              <span>Tra cứu tài liệu</span>
             </div>
           </div>
         </div>
@@ -202,10 +199,6 @@ export function ConsoleHome({
                 <div className="saas-kpi-value">{kpi.value}</div>
               </div>
               <div className="saas-kpi-card-foot">
-                <span className="saas-kpi-trend up">
-                  <TrendingUp size={14} aria-hidden="true" />
-                  {kpi.trend}
-                </span>
                 <span className="saas-kpi-caption">{kpi.caption}</span>
               </div>
             </article>
@@ -270,39 +263,14 @@ export function ConsoleHome({
                         </td>
                         <td>
                           <span className="saas-badge saas-badge-green">
-                            Mới tiếp nhận
+                            {lead.crm_status || lead.lead_level_label || 'Chưa phân loại'}
                           </span>
                         </td>
                       </tr>
                     );
                   })
                 ) : (
-                  [
-                    { name: 'Nguyễn Văn Mạnh', platform: 'Facebook Group', phone: '0988***231', status: 'Cần tư vấn' },
-                    { name: 'Trần Thị Thuỳ Dung', platform: 'Fanpage FB', phone: '0912***889', status: 'Chờ chốt đơn' },
-                    { name: 'Lê Hoàng Phong', platform: 'TikTok Video', phone: '0374***612', status: 'Mới gửi inbox' },
-                    { name: 'Vũ Thị Minh Hạnh', platform: 'Facebook Group', phone: '0903***554', status: 'Đã gọi điện' },
-                  ].map((row, idx) => (
-                    <tr key={idx} onClick={() => onOpen('leads')} style={{ cursor: 'pointer' }}>
-                      <td>
-                        <div className="saas-user-cell">
-                          <span className="saas-avatar-sm" aria-hidden="true">
-                            {row.name.charAt(0)}
-                          </span>
-                          <b>{row.name}</b>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="saas-badge saas-badge-blue">{row.platform}</span>
-                      </td>
-                      <td>
-                        <span className="saas-mono">{row.phone}</span>
-                      </td>
-                      <td>
-                        <span className="saas-badge saas-badge-green">{row.status}</span>
-                      </td>
-                    </tr>
-                  ))
+                  <tr><td colSpan={4}>Chưa có khách hàng trong danh sách.</td></tr>
                 )}
               </tbody>
             </table>
@@ -313,7 +281,7 @@ export function ConsoleHome({
         <section className="saas-card">
           <div className="saas-card-head">
             <div>
-              <h2>Kênh hoạt động & Trạng thái</h2>
+              <h2>Kênh theo dõi</h2>
               <p>Đồng bộ Fanpage, Hội nhóm và TikTok</p>
             </div>
             <button
@@ -337,18 +305,7 @@ export function ConsoleHome({
                   </div>
                 ))
               ) : (
-                [
-                  { name: 'Cộng Đồng Kinh Doanh KDDT Việt Nhật', type: 'Facebook Group', status: 'ok' },
-                  { name: 'VIỆT NHẬT IPT Official', type: 'Fanpage', status: 'ok' },
-                  { name: 'Kênh TikTok Sale Studio', type: 'TikTok Channel', status: 'ok' },
-                  { name: 'Nhóm Đối Tác & Khách Hàng', type: 'Facebook Group', status: 'ok' },
-                ].map((item, idx) => (
-                  <div className="saas-channel-row" key={idx}>
-                    <span className={`saas-channel-dot ${item.status}`} aria-hidden="true" />
-                    <span className="saas-channel-name">{item.name}</span>
-                    <span className="saas-channel-meta">{item.type}</span>
-                  </div>
-                ))
+                <p>Chưa có kênh nào được phân công.</p>
               )}
             </div>
 

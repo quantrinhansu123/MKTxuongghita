@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: Seeding_Fb
+    name: mktxuongghita-api
     env: python
     plan: free
     buildCommand: pip install -r requirements.txt
@@ -8,9 +8,9 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: WEB_UI_URL
-        value: https://sale-fsolution.vercel.app
+        value: https://mktxuongghita.vercel.app
       - key: CORS_ORIGINS
-        value: https://sale-fsolution.vercel.app,https://seeding-beta.vercel.app,https://fb-moni.vercel.app,https://.*\.vercel\.app,http://localhost:3000,http://127.0.0.1:3000
+        value: https://mktxuongghita.vercel.app
       - key: SIMPLE_LOGIN_ONLY
         value: "true"
       - key: APP_SECRET_KEY
@@ -21,8 +21,6 @@ services:
         sync: false
       - key: SUPABASE_URL
         value: https://omohfacsvuaetyewwxmw.supabase.co
-      - key: SUPABASE_PUBLISHABLE_KEY
-        value: sb_publishable_ZIkoO8Ux-bB3o5lF6lwMYg_FV5-F6RD
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
@@ -42,7 +40,9 @@ services:
       - key: FLOW_SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: FLOW_SUPABASE_SYNC_ENABLED
-        value: "true"
+        value: "false"
+      - key: SCHEDULED_POST_WORKER_INTERVAL_SECONDS
+        value: "0"
       - key: TIKTOK_PLAYWRIGHT_WORKER_URL
         sync: false
       - key: TIKTOK_PLAYWRIGHT_WORKER_KEY

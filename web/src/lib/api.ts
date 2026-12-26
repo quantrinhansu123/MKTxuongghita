@@ -28,6 +28,66 @@ export function formatFetchError(err: unknown, fallback = 'Không gọi được
 
 export type ApiInit = RequestInit & { timeoutMs?: number };
 
+export type ApiJsonResult<T = Record<string, unknown>> = {
+  ok: boolean;
+  status: number;
+  data: T;
+  error?: string;
+};
+
+export async function readResponseJson<T = Record<string, unknown>>(response: Response): Promise<ApiJsonResult<T>> {
+  const status = response.status;
+  const raw = await response.text().catch(() => '');
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      ok: response.ok && status === 204,
+      status,
+      data: {} as T,
+      error: status === 204 ? undefined : `Máy chủ phản hồi rỗng (HTTP ${status})`,
+    };
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as T & { ok?: boolean; error?: string };
+    if (!parsed || typeof parsed !== 'object') throw new Error('Invalid API response');
+    const apiOk = response.ok && parsed?.ok !== false;
+    return {
+      ok: apiOk,
+      status,
+      data: parsed,
+      error: apiOk ? undefined : (parsed?.error || `Lỗi máy chủ (HTTP ${status})`),
+    };
+  } catch {
+    const looksHtml = /^<!doctype html|^<html/i.test(trimmed);
+    const friendly =
+      status === 502 || status === 503 || status === 504
+        ? `Máy chủ backend đang khởi động hoặc tạm quá tải (HTTP ${status}). Đợi vài giây rồi thử lại.`
+        : looksHtml
+          ? `Máy chủ trả về trang HTML thay vì dữ liệu JSON (HTTP ${status}).`
+          : `Phản hồi máy chủ không hợp lệ (HTTP ${status}).`;
+    return {
+      ok: false,
+      status,
+      data: {} as T,
+      error: friendly,
+    };
+  }
+}
+
+export async function apiJson<T = Record<string, unknown>>(path: string, init?: ApiInit): Promise<ApiJsonResult<T>> {
+  try {
+    const response = await api(path, init);
+    return await readResponseJson<T>(response);
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      data: {} as T,
+      error: formatFetchError(err),
+    };
+  }
+}
+
 export function api(path: string, init?: ApiInit): Promise<Response> {
   const { timeoutMs = API_TIMEOUT_MS, signal: externalSignal, ...fetchInit } = init || {};
   const base = getApiBase();

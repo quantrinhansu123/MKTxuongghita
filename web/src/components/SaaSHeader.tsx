@@ -75,7 +75,7 @@ export function SaaSHeader({
         </div>
 
         <a
-          href="/browser-extension.zip"
+          href="/api/extension/download"
           download="seeding-fsolution-bridge.zip"
           className="saas-header-btn-extension"
           title="Tải tiện ích kết nối Chrome cho KDDT Việt Nhật"

@@ -4,6 +4,7 @@ import { pingExtensionBridge } from '@/lib/facebook-extension-comment';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { AuthPanel } from '@/components/AuthPanel';
 import { ChannelManagerPanel } from '@/components/ChannelManagerPanel';
 import { ConsoleHome } from '@/components/ConsoleHome';
@@ -362,6 +363,9 @@ function readStoredScanSelectedGroups(): Record<string, boolean> {
   }
 }
 
+const CommentLeadInboxPanel = dynamic(() => import('./CommentLeadInboxPanel').then(m => m.CommentLeadInboxPanel));
+const SalesAssistant = dynamic(() => import('./SalesAssistant').then(m => m.SalesAssistant));
+
 const MONITOR_HEAVY_VIEWS: ViewKey[] = ['manage'];
 
 export function MonitorPage() {
@@ -476,6 +480,7 @@ export function MonitorPage() {
   );
 
   useEffect(() => {
+    if (!authenticated) return;
     let mounted = true;
     try {
       const savedGroup = localStorage.getItem('sale_fsolution_group_keywords_v1');
@@ -508,7 +513,7 @@ export function MonitorPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [authenticated]);
 
   const saveGroupKeywords = useCallback(
     (action: Record<string, string[]> | ((prev: Record<string, string[]>) => Record<string, string[]>)) => {
@@ -3806,6 +3811,12 @@ export function MonitorPage() {
 
   useEffect(() => {
     if (!authenticated) return;
+    if (activeView === 'home') {
+      void reloadLeads();
+      void loadChannels();
+      void loadCommentLogs();
+      void loadContentPipeline();
+    }
     if (activeView === 'history') void loadCommentLogs();
     if (activeView === 'leads') void reloadLeads();
     if (activeView === 'channels') void loadChannels();
@@ -3938,6 +3949,8 @@ export function MonitorPage() {
               isAdmin={adminStaff}
             />
           ) : null}
+          {activeView === 'inbox' ? <CommentLeadInboxPanel /> : null}
+          {activeView === 'assistant' ? <SalesAssistant admin={adminStaff} onReload={reloadLeads} /> : null}
           {activeView === 'leads' ? (
             <LeadManagerPanel
               leads={leads}
