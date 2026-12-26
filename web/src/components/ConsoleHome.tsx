@@ -245,9 +245,9 @@ export function ConsoleHome({
               <tbody>
                 {recentLeads.length > 0 ? (
                   recentLeads.slice(0, 5).map((lead, idx) => {
-                    const name = lead.full_name || lead.author_name || `Khách hàng #${lead.id || idx + 1}`;
+                    const name = lead.name || lead.comment_author || `Khách hàng #${lead.id || idx + 1}`;
                     const initial = name.trim().charAt(0).toUpperCase();
-                    const phone = lead.phone || lead.extracted_phone || 'Chờ xin SĐT';
+                    const phone = lead.phone || lead.phones?.[0] || 'Chờ xin SĐT';
                     const platform = lead.platform || 'Facebook';
 
                     return (

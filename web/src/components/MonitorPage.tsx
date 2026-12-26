@@ -387,6 +387,10 @@ export function MonitorPage() {
   const [allPosts, setAllPosts] = useState<FbPost[]>([]);
   const [classifications, setClassifications] = useState<Record<string, string>>({});
   const [leads, setLeads] = useState<Record<string, Lead[]>>({});
+  const homeLeads = useMemo(
+    () => Object.values(leads).flat().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')),
+    [leads],
+  );
   const [commentSummaries, setCommentSummaries] = useState<Record<string, CommentSummary>>({});
   const [leadsBusy, setLeadsBusy] = useState(false);
   const [aiConfig, setAiConfig] = useState<AiConfig>({});
@@ -3886,11 +3890,11 @@ export function MonitorPage() {
               <ConsoleHome
                 staffName={currentStaff?.name || currentStaff?.username}
                 role={adminStaff ? 'Quản trị viên' : 'Nhân sự'}
-                totalLeads={leads.length}
+                totalLeads={homeLeads.length}
                 totalChannels={kenhChannels.length}
                 totalComments={commentLogs.length}
                 totalContent={(pipelineData?.posts?.length || 0) + (pipelineData?.articles?.length || 0)}
-                recentLeads={leads}
+                recentLeads={homeLeads}
                 channels={kenhChannels}
                 onOpen={openView}
               />

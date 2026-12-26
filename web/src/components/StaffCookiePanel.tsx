@@ -558,7 +558,7 @@ export function StaffCookiePanel({
 
   const totalStaffCount = staff.length;
   const adminStaffCount = staff.filter((s) => s.role === 'admin').length;
-  const cookieStaffCount = staff.filter((s) => (s.facebook_cookies?.length || s.cookie)).length;
+  const cookieStaffCount = staff.filter((s) => s.facebook_cookies?.length || s.cookie_masked).length;
   const totalAssignedChannels = staff.reduce((acc, s) => acc + (s.managed_groups?.length || 0), 0);
 
   return (
@@ -737,7 +737,7 @@ export function StaffCookiePanel({
             {rows.length ? (
               rows.map((item) => {
                 const active = item.id && currentStaff?.id === item.id;
-                const hasCookie = !!(item.facebook_cookies?.length || item.cookie || item.cookie_masked);
+                const hasCookie = !!(item.facebook_cookies?.length || item.cookie_masked);
                 const initialChar = ((item.name || item.username || 'N')[0]).toUpperCase();
                 return (
                   <tr key={item.id || item.username}>
