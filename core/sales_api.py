@@ -68,15 +68,14 @@ def body():
     return value
 
 
-def conversation(backend, channel, key):
+def conversation(backend, channel, key, *, notes_only=False):
     if channel not in ('messenger', 'zalo') or not key or len(key) > 180:
         raise Problem('Thiếu mã hội thoại hoặc sai kênh.')
     is_group = False
+    target_warning = ''
     if channel == 'zalo':
-        targets, warning = backend._load_zalo_sync_targets()
+        targets, target_warning = backend._load_zalo_sync_targets()
         target = next((r for r in targets if r.get('target_key') == key), None)
-        if warning:
-            raise Problem('Chưa xác minh được quyền truy cập Zalo.', 503)
         if target:
             if target.get('approval_status') != 'approved' or not target.get('is_group'):
                 raise Problem('Nhóm chưa được duyệt.', 403)
@@ -84,14 +83,23 @@ def conversation(backend, channel, key):
         load = backend._load_zalo_threads
     else:
         load = backend._load_messenger_threads
-    rows, messages, _ = load(conversation_key=key, limit=50)
+    rows, messages, thread_warning = load(conversation_key=key, limit=50)
+    warnings = [w for w in (target_warning, thread_warning) if w]
+    limited = bool(warnings)
+    if limited:
+        # Only admins may annotate an existing inbox backup. Never use it to
+        # authorize an external send, AI extraction or a new group.
+        if not (notes_only and backend._is_admin() and all('42501' in w for w in warnings)
+                and backend._has_saved_inbox_thread(channel, key)):
+            raise Problem('Chưa xác minh được quyền hội thoại. Kiểm tra cấu hình Supabase trên máy chủ.', 503)
     row = next((r for r in rows if backend._messenger_row_conversation_key(r) == key), None)
     if not row or not backend._current_staff_id():
         raise Problem('Không tìm thấy hội thoại.', 404)
     owner = str(row.get('captured_by_staff_id') or row.get('owner_key') or '')
     if not backend._is_admin() and owner != str(backend._current_staff_id()):
         raise Problem('Không có quyền xem hội thoại này.', 403)
-    return row, [r for r in messages if backend._messenger_row_conversation_key(r) == key], is_group
+    history = [] if notes_only else [r for r in messages if backend._messenger_row_conversation_key(r) == key]
+    return history, is_group, limited
 
 
 def memory_scope(channel, key):
@@ -188,20 +196,20 @@ def register(app, backend):
     @bp.route('/customer-memory/<key>', methods=['GET', 'DELETE'])
     def memories(key):
         channel = request.args.get('channel', 'zalo')
-        conversation(backend, channel, key)
+        _, _, limited = conversation(backend, channel, key, notes_only=True)
         scope = memory_scope(channel, key)
         if request.method == 'DELETE':
             remove = request.args.get('id')
             facts = sales.store.change(scope, lambda rows: [r for r in rows if r['id'] != remove])
         else:
             facts = sales.store.read(scope)
-        return jsonify(ok=True, memories=facts,
-                       linked=bool(destination(backend, channel, key)))
+        return jsonify(ok=True, memories=facts, manual_only=limited,
+                       linked=not limited and bool(destination(backend, channel, key)))
 
     @bp.post('/customer-memory/extract')
     def extract():
         data = body()
-        _, messages, _ = conversation(backend, data.get('channel', 'zalo'), str(data.get('customer_key') or ''))
+        messages, _, _ = conversation(backend, data.get('channel', 'zalo'), str(data.get('customer_key') or ''))
         classifier = backend._get_classifier()
         if not classifier.api_key:
             raise Problem('Chưa cấu hình AI. Có thể nhập ghi chú thủ công.', 422)
@@ -215,7 +223,7 @@ def register(app, backend):
         data = body()
         channel = data.get('channel', 'zalo')
         key = str(data.get('customer_key') or '')
-        conversation(backend, channel, key)
+        conversation(backend, channel, key, notes_only=True)
         fact = data.get('fact')
         if not isinstance(fact, str) or not fact.strip() or len(fact) > 240:
             raise Problem('Ghi chú cần có nội dung, tối đa 240 ký tự.')
@@ -249,7 +257,7 @@ def register(app, backend):
         message = str(data.get('message') or '').strip()
         if not message or len(message) > 2000 or data.get('confirmed') is not True:
             raise Problem('Vui lòng xác nhận tin nhắn từ 1 đến 2.000 ký tự.')
-        _, _, group = conversation(backend, channel, key)
+        _, group, _ = conversation(backend, channel, key)
         if not connection(channel):
             raise Problem('Dịch vụ gửi tin chưa được cấu hình.', 503)
         thread = destination(backend, channel, key)

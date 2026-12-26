@@ -5,6 +5,7 @@
 - Vercel dựng thư mục `web`. Đặt `API_PROXY_BASE_URL` trỏ tới dịch vụ Flask trên Render. Trình duyệt gọi API cùng tên miền với giao diện.
 - Render chạy `pip install -r requirements.txt` rồi `python app.py`. Đặt `WEB_UI_URL` và `CORS_ORIGINS` theo địa chỉ giao diện, `SIMPLE_LOGIN_ONLY=true`, `FLOW_SUPABASE_SYNC_ENABLED=false` và `SCHEDULED_POST_WORKER_INTERVAL_SECONDS=0`.
 - Chỉ dùng dự án Supabase của MKT. Cấu hình `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` trên máy chủ. Kiểm tra nguồn khóa trong `/api/health?check_supabase=1` trước khi thay đổi quyền cơ sở dữ liệu. Khi máy chủ đã dùng khóa riêng, rà quyền truy cập ẩn danh và RLS cho từng bảng. Không chạy SQL khởi tạo của dự án khác.
+- Nếu bảng hội thoại báo thiếu quyền (42501), kiểm tra biến môi trường của Render và khóa máy chủ đúng dự án. Không cấp quyền cho người dùng ẩn danh. Quản trị viên có thể ghi chú thủ công cho hội thoại đã lưu dự phòng. Chức năng gửi tin và trích xuất AI cần xác minh được quyền trên các bảng liên quan.
 - Đặt `APP_SECRET_KEY` ổn định, ngẫu nhiên, ít nhất 24 ký tự. Tài liệu và ghi chú mới được mã hóa trước khi lưu vào `app_kv`. Nếu có `SALES_STORAGE_SECRET` thì ứng dụng dùng khóa này thay cho `APP_SECRET_KEY` để mã hóa. Chọn khóa trước lần lưu đầu, sao lưu riêng an toàn. Đổi khóa mà chưa chuyển dữ liệu sẽ làm mất khả năng đọc bản cũ.
 - Không đưa cấu hình thật, tệp phiên trình duyệt, dữ liệu khách hay bản xuất cơ sở dữ liệu vào Git. Dùng phần quản lý biến môi trường của từng dịch vụ. Không đặt khóa trong biến `NEXT_PUBLIC_*`.
 

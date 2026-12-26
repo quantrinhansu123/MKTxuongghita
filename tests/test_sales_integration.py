@@ -78,6 +78,43 @@ class Integration(unittest.TestCase):
         app._load_zalo_sync_targets.return_value = ([{'target_key': 'a', 'approval_status':'approved', 'is_group':True}], 'offline')
         self.assertEqual(self.client.get('/api/customer-memory/a').status_code, 503)
 
+    def test_admin_manual_notes_on_saved_inbox_only(self):
+        denied = json.dumps({'code':'42501'})
+        app._load_zalo_sync_targets.return_value = ([], denied)
+        app._load_zalo_threads.return_value = ([self.thread], self.messages, denied)
+        with patch.object(app, '_zalo_threads', {'conversations':[self.thread]}):
+            self.assertEqual(self.client.get('/api/customer-memory/a').status_code, 503)
+            self.user['role'] = 'admin'
+            result = self.client.get('/api/customer-memory/a')
+            self.assertEqual(result.status_code, 200)
+            self.assertTrue(result.json['manual_only'])
+            self.assertFalse(result.json['linked'])
+            data = {'customer_key':'a', 'fact':'Test note'}
+            self.assertEqual(self.client.post('/api/customer-memory', json=data).status_code, 200)
+            self.assertEqual(self.client.get('/api/customer-memory/a').json['memories'][0]['fact'], data['fact'])
+            self.assertEqual(self.client.post('/api/customer-memory/extract', json=data).status_code, 503)
+            with patch.object(sales_api, 'dispatch') as send, patch.object(app, '_get_classifier') as ai:
+                message = {'conversation_key':'a', 'message':'Test', 'confirmed':True}
+                self.assertEqual(self.client.post('/api/zalo/send', json=message).status_code, 503)
+                self.assertEqual(self.client.post('/api/zalo/ai-suggestions', json=message).status_code, 422)
+                ai.assert_not_called()
+                send.assert_not_called()
+            app._load_zalo_sync_targets.return_value = ([{'target_key':'a','approval_status':'blocked','is_group':True}], denied)
+            self.assertEqual(self.client.get('/api/customer-memory/a').status_code, 403)
+            app._load_zalo_sync_targets.return_value = ([], 'timeout')
+            self.assertEqual(self.client.get('/api/customer-memory/a').status_code, 503)
+        with patch.object(app, '_zalo_threads', {'conversations':[]}):
+            app._load_zalo_sync_targets.return_value = ([], denied)
+            self.assertEqual(self.client.get('/api/customer-memory/a').status_code, 503)
+
+    def test_messenger_backup_is_manual_only(self):
+        self.user['role'] = 'admin'
+        app._load_messenger_threads.return_value = ([self.thread], self.messages, '42501')
+        with patch.object(app, '_messenger_threads', {'conversations':[self.thread]}):
+            self.assertTrue(self.client.get('/api/customer-memory/a?channel=messenger').json['manual_only'])
+            data = {'customer_key':'a', 'channel':'messenger'}
+            self.assertEqual(self.client.post('/api/customer-memory/extract',json=data).status_code,503)
+
     def test_malformed_recipient_map_does_not_hide_notes(self):
         for config in ('{', '[]', 'null'):
             with patch.dict(os.environ, SALES_RECIPIENTS=config):

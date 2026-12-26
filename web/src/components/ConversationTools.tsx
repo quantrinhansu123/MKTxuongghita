@@ -7,7 +7,7 @@ import './sales-tools.css';
 
 type Note = { id: string; fact: string };
 type Channel = 'messenger' | 'zalo';
-type Result = { linked?: boolean; memories?: Note[]; facts?: string[] };
+type Result = { manual_only?: boolean; linked?: boolean; memories?: Note[]; facts?: string[] };
 type Services = { zalo?: boolean; messenger?: boolean };
 
 export function ZaloConnection() {
@@ -46,6 +46,7 @@ export function ZaloConnection() {
 
 export function ConversationTools({channel, thread, name}: {channel: Channel; thread: string; name: string}) {
   const [enabled, setEnabled] = useState(false);
+  const [access, setAccess] = useState<'none' | 'manual' | 'full'>('none');
   const [linked, setLinked] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [preview, setPreview] = useState<string[]>([]);
@@ -63,7 +64,11 @@ export function ConversationTools({channel, thread, name}: {channel: Channel; th
     void apiJson<Result>(path).then(r => {
       if (!active) return;
       setLoading(false);
-      if (r.ok) { setNotes(r.data.memories || []); setLinked(!!r.data.linked); }
+      if (r.ok) {
+        setAccess(r.data.manual_only ? 'manual' : 'full');
+        setNotes(r.data.memories || []);
+        setLinked(!!r.data.linked);
+      }
       else setStatus(r.error || 'Chưa tải được ghi chú.');
     });
     return () => { active = false; };
@@ -106,13 +111,14 @@ export function ConversationTools({channel, thread, name}: {channel: Channel; th
           }}><Trash2 size={14}/></button></div>)}
         <div className="sx-row"><input value={note} maxLength={240} onChange={e=>setNote(e.target.value)}
           aria-label="Ghi chú mới" placeholder="Nhu cầu, ngân sách, lịch hẹn…" />
-          <button type="button" disabled={pending || loading || !note.trim()} onClick={() => action('save', note)}>Lưu</button>
-          <button type="button" disabled={pending || loading} onClick={() => action('extract')}><Sparkles size={14}/>Gợi ý từ tin nhắn</button>
+          <button type="button" disabled={pending || loading || access === 'none' || !note.trim()} onClick={() => action('save', note)}>Lưu</button>
+          <button type="button" disabled={pending || loading || access !== 'full'} onClick={() => action('extract')}><Sparkles size={14}/>Gợi ý từ tin nhắn</button>
         </div>
         {preview.map((s,i) => <button key={i} type="button" onClick={() => setNote(s)}>{s}</button>)}
       </div>
     </details>
-    {enabled && !linked ? <small>Chưa xác minh người nhận. Mở cuộc trò chuyện gốc để trả lời.</small> : enabled ? <div className="sx-row">
+    {access === 'manual' ? <small>Đang dùng bản lưu dự phòng. Quản trị viên chỉ có thể ghi chú thủ công.</small>
+      : access !== 'full' ? null : enabled && !linked ? <small>Chưa xác minh người nhận. Mở cuộc trò chuyện gốc để trả lời.</small> : enabled ? <div className="sx-row">
       <textarea rows={2} value={draft} disabled={pending} onChange={e => setDraft(e.target.value)}
         maxLength={2000} placeholder={'Trả lời ' + name} aria-label="Nội dung trả lời"/>
       <button className="sx-primary" type="button" onClick={() => action('send')} disabled={pending || !draft.trim()}>

@@ -1061,6 +1061,25 @@ def _load_facebook_posts() -> tuple[list[dict], str]:
         return list(_facebook_posts), warning
 
 
+def _has_saved_inbox_thread(channel: str, key: str) -> bool:
+    if channel == 'zalo':
+        lock, store = _zalo_threads_lock, _zalo_threads
+    else:
+        lock, store = _messenger_threads_lock, _messenger_threads
+    with lock:
+        return any(
+            isinstance(row, dict) and row.get('conversation_key') == key
+            and bool(row.get('captured_by_staff_id'))
+            for row in store.get('conversations') or []
+        )
+
+
+def _inbox_warning(warning: str) -> str:
+    if '42501' in warning:
+        return 'Supabase chưa cấp đủ quyền cho bảng hội thoại. Đang hiển thị dữ liệu có sẵn, lịch sử có thể chưa đầy đủ.'
+    return warning
+
+
 def _save_messenger_threads():
     _write_json(MESSENGER_THREADS_FILE, _messenger_threads)
     if USE_SUPABASE:
@@ -2583,6 +2602,12 @@ def _generate_zalo_ai_suggestion(
     )
     if not conversation:
         return {}, 'Không tìm thấy hội thoại Zalo để tạo gợi ý.'
+    targets, permission_warning = _load_zalo_sync_targets()
+    if permission_warning or load_warning:
+        return {}, 'Chưa xác minh được quyền Zalo. Tạm dừng gợi ý AI cho hội thoại này.'
+    if any(t.get('target_key') == conversation_key and
+           (t.get('approval_status') != 'approved' or t.get('is_group') is not True) for t in targets):
+        return {}, 'Nhóm chưa được duyệt.'
     trigger = next(
         (
             row for row in messages
@@ -11137,7 +11162,7 @@ def messenger_conversations_get():
     if _is_admin():
         payload['staff'] = staff_options
     if warning:
-        payload['warning'] = warning
+        payload['warning'] = _inbox_warning(warning)
     return jsonify(payload)
 
 
@@ -11329,7 +11354,7 @@ def zalo_conversations_get():
     if _is_admin():
         payload['staff'] = staff_options
     if warning:
-        payload['warning'] = warning
+        payload['warning'] = _inbox_warning(warning)
     return jsonify(payload)
 
 
