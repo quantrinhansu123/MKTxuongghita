@@ -1,0 +1,182 @@
+/* Shared Himoto identity. Platform badges and success/warning states retain
+   their semantic colors; navigation and actions use the brand palette. */
+:root {
+  --brand-red: #e3262e;
+  --brand-primary: #c91f27;
+  --brand-primary-hover: #ad1a21;
+  --brand-soft: #fff1f2;
+  --brand-border: #f4c9cc;
+  --brand-ink: #17202a;
+  --saas-primary: var(--brand-primary);
+  --saas-primary-strong: var(--brand-primary-hover);
+  --saas-primary-soft: var(--brand-soft);
+  --saas-primary-ring: rgba(227, 38, 46, .16);
+  --saas-bg: #f6f5f4;
+  --saas-surface: #fff;
+  --saas-surface-soft: #f3f2f1;
+  --saas-text: var(--brand-ink);
+  --saas-text-muted: #57616b;
+  --saas-muted: var(--saas-text-muted);
+  --saas-text-subtle: #69737d;
+  --saas-border: #e5e3e1;
+  --saas-border-strong: #ccc8c5;
+  --saas-radius-lg: 18px;
+}
+
+html, body, .console-shell { background: var(--saas-bg); color: var(--brand-ink); }
+
+/* Charcoal navigation, a full-width wordmark, and a restrained red accent. */
+.saas-sidebar {
+  background: var(--brand-ink);
+  border-right-color: #27313d;
+}
+.saas-sidebar-brand {
+  min-height: 126px;
+  padding: 14px 12px;
+  gap: 8px;
+  align-items: center;
+  border-bottom-color: #303a45;
+}
+.saas-brand-home {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.saas-logo {
+  width: 100%;
+  height: 80px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+.saas-logo img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.saas-logo:hover { transform: none; }
+.saas-brand-text { align-items: center; text-align: center; }
+.saas-brand-text b { margin: 0; font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: 0.01em; line-height: 1.25; }
+.saas-brand-text span { margin: 0; font-size: 9.5px; color: #b6bec6; letter-spacing: .08em; }
+.saas-sidebar-toggle-btn { background: #25303c; border-color: #404a55; color: #d8dde2; }
+.saas-sidebar-toggle-btn:hover { background: #35414f; border-color: #69737d; color: #fff; }
+.saas-nav-label { color: #a8b0b9; }
+.saas-nav-item { min-height: 40px; margin-bottom: 3px; color: #d5dae0; }
+.saas-nav-item svg { color: #9da9b5; }
+.saas-nav-item:hover { background: #28333f; color: #fff; }
+.saas-nav-item:hover svg { color: #fff; }
+.saas-nav-item.active { background: var(--brand-primary); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
+.saas-nav-item.active svg { color: #fff; }
+.saas-sidebar-user { border-top-color: #303a45; }
+.saas-sidebar .saas-user-card { background: #222d39; border-color: #35404b; }
+.saas-sidebar .saas-user-card:hover { background: #2b3744; }
+.saas-sidebar .saas-user-name { color: #fff; }
+.saas-sidebar .saas-user-role, .saas-sidebar .saas-logout-btn { color: #b6bec6; }
+.saas-sidebar.collapsed .saas-logo { width: 48px; height: 32px; padding: 4px; border-radius: 6px; }
+.saas-sidebar.collapsed .saas-brand-home { align-items: center; }
+.saas-sidebar.collapsed .saas-sidebar-brand { min-height: 100px; }
+
+/* Header, workspace surfaces, and dashboards. */
+.saas-header { border-top: 3px solid var(--brand-red); border-bottom-color: var(--saas-border); }
+.saas-breadcrumb .crumb-root { color: var(--saas-text-muted); }
+.saas-avatar, .saas-user-chip .saas-chip-avatar { background: var(--brand-primary); }
+.saas-avatar-sm { background: var(--brand-soft); color: var(--brand-primary); }
+.saas-header-btn-extension { border-color: var(--brand-border); }
+.saas-header-btn-extension:hover { background: #ffe4e6; border-color: #eaa0a5; color: var(--brand-primary-hover); transform: none; }
+.saas-hero-card { background: linear-gradient(120deg, #17202a, #28313b); }
+.saas-hero-card::after { background: radial-gradient(circle, rgba(227, 38, 46, .28), transparent 70%); }
+.saas-hero-badge { background: rgba(227, 38, 46, .18); border-color: rgba(255, 146, 153, .35); color: #ffb4b8; }
+.saas-sparkle-icon, .saas-hero-title span, .saas-hero-stat-badge .text-blue { color: #ffadb3; }
+.saas-hero-desc, .saas-hero-stat-badge span { color: #bec6ce; }
+.saas-chart-fill, .saas-loading-bar span { background: linear-gradient(180deg, #ec7278, var(--brand-primary)); }
+.saas-chart-col.muted .saas-chart-fill { background: #efc5c8; }
+.saas-card:hover { border-color: var(--saas-border-strong); }
+.module-card, .saas-card, .content-plan, .script-studio { box-shadow: 0 6px 24px rgba(23, 32, 42, .045); }
+.module-kicker { color: var(--brand-primary); }
+.saas-kpi-icon.blue, .saas-kpi-icon.purple { background: var(--brand-soft); color: var(--brand-primary); }
+
+/* Shared controls in both the new shell and the existing feature panels. */
+.btn-primary, .btn-add-blue, .btn-submit, .btn-send, .btn-copy-reply,
+.btn-join, .channel-group-actions .btn-join-now, .channel-tab.active,
+.pipeline-tabs button.active, .md-tool-btn.primary, .content-plan-btn.primary {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+.btn-primary:hover, .btn-add-blue:hover, .btn-submit:hover, .btn-send:hover,
+.btn-copy-reply:hover, .btn-join:hover, .md-tool-btn.primary:hover,
+.content-plan-btn.primary:hover { background: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+.btn-auto, .btn-join-fb, .md-tool-btn.blue { color: var(--brand-primary); border-color: var(--brand-border); background: var(--brand-soft); }
+.btn-auto.on, .md-tool-btn.blue:hover { background: var(--brand-primary); color: #fff; }
+.channel-tab.active b { background: rgba(255, 255, 255, .2); color: #fff; }
+.channel-tab b { background: var(--saas-surface-soft); color: var(--saas-text-muted); }
+.see-more, .comments-toggle, .btn-write-comment, .btn-link,
+.content-setup-card-head span { color: var(--brand-primary); }
+.channel-group-actions .btn-join-now.ghost { background: var(--brand-soft); color: var(--brand-primary); border-color: var(--brand-border); }
+.saas-shell input[type="checkbox"], .saas-shell input[type="radio"] { accent-color: var(--brand-primary); }
+.saas-shell :is(input, textarea, select):focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--saas-primary-ring);
+  outline: none;
+}
+:is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
+.saas-sidebar :is(button, a):focus-visible { outline-color: #ffadb3; }
+.data-table thead th, .channel-data-table th { background: var(--saas-surface-soft); color: var(--saas-text-muted); border-color: var(--saas-border); }
+.data-table tbody tr:hover { background: #fdf8f8; }
+
+/* Panel-specific design tokens: inbox, monitoring, and the AI studio. */
+.saas-shell .manage-dashboard { --md-primary: var(--brand-primary); --md-surface: var(--saas-bg); --md-border: var(--saas-border); font-family: var(--app-font); }
+.saas-shell .omni-inbox {
+  --omni-primary: var(--brand-primary);
+  --omni-primary-container: var(--brand-primary-hover);
+  --omni-secondary: #44515f;
+  --omni-secondary-container: #586776;
+  --omni-surface: var(--saas-bg);
+  --omni-surface-container-low: #f5f0f0;
+  --omni-surface-container-high: #f1dfe0;
+  --omni-on-surface: var(--brand-ink);
+  --omni-on-surface-variant: var(--saas-text-muted);
+  --omni-outline-variant: var(--saas-border);
+  font-family: var(--app-font);
+}
+.saas-shell .script-studio { --script-primary: var(--brand-primary); --script-primary-dark: var(--brand-primary-hover); --script-soft: var(--brand-soft); --script-border: var(--brand-border); color: var(--brand-ink); }
+.script-library { background: #fcfafa; }
+.script-list-item.active, .script-block.section-active { border-color: var(--brand-border); }
+.script-save.plan-link, .content-plan-btn.ghost,
+.content-plan-tabs button.active, .content-plan-bottom-tabs button.active,
+.script-ai-tabs button.active, .approved-scripts-list button.active {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand-primary);
+}
+.approved-scripts button:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+
+/* Keep every loading state and legacy rail on the same identity. */
+.saas-loading { background: radial-gradient(ellipse at top, #fff0f1, transparent 65%), var(--saas-bg); }
+.saas-loading-logo { width: min(240px, 70vw); height: 82px; padding: 20px 24px; background: #fff; box-shadow: 0 12px 32px rgba(23, 32, 42, .1); }
+.auth-loading img { width: min(220px, 70vw); height: 64px; object-fit: contain; border-radius: 0; }
+.console-logo { width: 100px; height: 32px; object-fit: contain; background: #fff; }
+.console-rail.collapsed .console-logo { width: 42px; }
+
+@media (max-width: 640px) {
+  .saas-sidebar-brand { min-height: 90px; }
+  .saas-content-area { padding: 16px 12px 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saas-loading-logo, .saas-loading-caret, .saas-loading-bar span { animation: none; }
+}
