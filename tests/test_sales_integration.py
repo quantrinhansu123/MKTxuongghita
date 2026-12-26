@@ -212,6 +212,14 @@ class Integration(unittest.TestCase):
             self.assertEqual(app._get_classifier().model,app.DEFAULT_MODEL)
             self.assertEqual(app._get_classifier().api_key,app._ai_config['keys']['gemini'])
 
+    def test_only_admin_prepares_live_listener(self):
+        with patch.object(embedded_sales, 'prepare_live') as prepare, patch.object(app, '_get_classifier'):
+            self.assertEqual(self.client.get('/api/sales/status').status_code,200)
+            prepare.assert_not_called()
+            self.user['role'] = 'admin'
+            self.assertEqual(self.client.get('/api/sales/status').status_code,200)
+            prepare.assert_called_once()
+
     def test_worker_safety(self):
         live = worker('tiktok-live-hunter')
         with patch.object(live, 'WORKER_KEY', ''):

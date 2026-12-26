@@ -149,6 +149,8 @@ def register(app, backend):
 
     @bp.get('/sales/status')
     def status():
+        if backend._is_admin():
+            embedded_sales.prepare_live()
         return jsonify(ok=True, admin=backend._is_admin(), storage='supabase' if backend.USE_SUPABASE else 'memory',
                        zalo=configured('zalo'), messenger=configured('messenger'),
                        live=configured('live'), ai=bool(backend._get_classifier().api_key))

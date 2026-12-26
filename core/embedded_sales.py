@@ -1,6 +1,7 @@
 """Manage private sales workers on the single-instance MKT web service."""
 import atexit
 import importlib.util
+import logging
 import os
 from pathlib import Path
 import re
@@ -18,8 +19,10 @@ WORKERS = {
     'messenger': ('messenger-bridge', 'MESSENGER_BRIDGE_API_KEY', 'X-Bridge-Key'),
     'live': ('tiktok-live-hunter', 'TIKTOK_LIVE_HUNTER_KEY', 'X-Worker-Key'),
 }
-_lock = threading.Lock()
+_locks = {name: threading.Lock() for name in WORKERS}
 _running = {}
+_warm_lock = threading.Lock()
+_warming = False
 
 
 def enabled():
@@ -78,16 +81,42 @@ def _stop(child):
 
 @atexit.register
 def close():
-    with _lock:
-        for child, _ in _running.values():
-            _stop(child)
-        _running.clear()
+    for name, lock in _locks.items():
+        with lock:
+            current = _running.pop(name, None)
+            if current:
+                _stop(current[0])
+
+
+def prepare_live():
+    # Importing the Live SDK on small instances can take longer than an HTTP request.
+    # Only start the private HTTP listener. No channel is contacted here.
+    global _warming
+    if not available('live'):
+        return
+    with _warm_lock:
+        current = _running.get('live')
+        if _warming or (current and current[0].poll() is None):
+            return
+        _warming = True
+
+    def warm():
+        global _warming
+        try:
+            start('live')
+        except Exception as exc:
+            logging.warning('Live preparation failed (%s)', type(exc).__name__)
+        finally:
+            with _warm_lock:
+                _warming = False
+
+    threading.Thread(target=warm, name='prepare-live', daemon=True).start()
 
 
 def start(name):
     if not available(name):
         return None
-    with _lock:
+    with _locks[name]:
         current = _running.get(name)
         if current and current[0].poll() is None:
             return current[1]
@@ -103,7 +132,7 @@ def start(name):
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
         )
         config = (f'http://127.0.0.1:{port}', {header: key})
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + (60 if name == 'live' else 20)
         while child.poll() is None and time.monotonic() < deadline:
             try:
                 with socket.create_connection(('127.0.0.1', port), timeout=0.3):
@@ -111,5 +140,8 @@ def start(name):
                     return config
             except OSError:
                 time.sleep(0.12)
-        _stop(child)
+        if child.poll() is None:
+            _stop(child)
+            raise TimeoutError('Worker startup timed out')
+        logging.warning('Sales worker %s exited at startup (code %s)', name, child.returncode)
         raise RuntimeError('Worker did not start')
